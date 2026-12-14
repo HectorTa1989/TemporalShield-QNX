@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TemporalShield · Workcell console</title>
+  <link rel="stylesheet" href="/console.css">
+  <script src="/console.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span><div><strong>TemporalShield</strong><span>Workcell console</span></div></div>
+    <div class="header-actions"><span class="connection" id="connection"><i></i><span id="runtime">Awaiting QNX guest</span></span><a class="export" href="/export.json">JSON ↓</a><a class="export" href="/export.html">HTML ↓</a></div>
+  </header>
+  <main>
+    <div class="page-title"><div><h1>Safety supervision</h1><p id="run">Connect a QNX 8.0 guest to start a run.</p></div><div id="mode" class="mode" aria-live="polite"><i></i><span id="mode-text">OFFLINE</span></div></div>
+    <section class="metrics" aria-label="Run metrics">
+      <div><span>Accepted samples</span><strong id="samples">—</strong><small>retained ticks</small></div>
+      <div><span>Age P50</span><strong id="p50">—</strong><small>sensor → actuator</small></div>
+      <div><span>Age P95</span><strong id="p95">—</strong><small>sensor → actuator</small></div>
+      <div><span>Age P99</span><strong id="p99">—</strong><small>sensor → actuator</small></div>
+      <div><span>Max age</span><strong id="max">—</strong><small>sensor → actuator</small></div>
+      <div><span>Budget misses</span><strong id="missed">—</strong><small>ticks this run</small></div>
+      <div><span>Stale rejections</span><strong id="stale">—</strong><small>plans this run</small></div>
+      <div><span>State changes</span><strong id="changes">—</strong><small>transitions this run</small></div>
+    </section>
+
+    <div class="layout">
+      <section class="panel workcell" aria-labelledby="workcell-title">
+        <div class="panel-heading"><div><h2 id="workcell-title">Virtual workcell</h2><p>Conveyor transfer · top view</p></div><span class="mono" id="tick">—</span></div>
+        <div class="workcell-stage"><canvas id="workcell" width="960" height="420" role="img" aria-label="Virtual robot on a rail alongside the box conveyor"></canvas></div>
+        <div class="workcell-legend"><span><i class="swatch robot"></i>Robot</span><span><i class="swatch obstacle"></i>Obstacle</span><span><i class="swatch envelope"></i>Stopping envelope</span><span id="distance" class="mono right">Clearance —</span></div>
+        <div class="motion"><div><h3>Actuator speed</h3><p id="motion-status">Waiting for motion data</p></div><canvas id="speed" width="640" height="89" role="img" aria-label="Recent actuator speed and supervisor target"></canvas></div>
+      </section>
+
+      <aside class="panel controls" aria-labelledby="controls-title">
+        <div class="panel-heading"><div><h2 id="controls-title">Scenario control</h2><p>AI planner workload simulation</p></div></div>
+        <div class="control-body">
+          <div class="active-scenario"><span>Active scenario</span><strong id="active">—</strong></div>
+          <label class="duration" for="duration">Fault duration <select id="duration"><option value="1000">1.0 s</option><option value="1800" selected>1.8 s</option><option value="3000">3.0 s</option><option value="6000">6.0 s</option></select></label>
+          <div class="fault-grid" id="scenarios">
+            <button data-scenario="stall" disabled>Planner stall <small>200 ms delay</small></button>
+            <button data-scenario="freeze" disabled>Sensor freeze <small>Repeated frame</small></button>
+            <button data-scenario="burst" disabled>CPU burst <small>135 ms workload</small></button>
+            <button data-scenario="delay" disabled>Delayed frame <small>110 ms delay</small></button>
+            <button data-scenario="drop" disabled>Drop frames <small>Sequence gap</small></button>
+            <button data-scenario="reorder" disabled>Reorder frames <small>Older sequence</small></button>
+            <button data-scenario="noise" disabled>Sensor noise <small>Reduced quality</small></button>
+            <button data-scenario="low-confidence" disabled>Low confidence <small>Planner score 0.28</small></button>
+            <button data-scenario="obstacle" disabled>Obstacle approach <small>Reduced clearance</small></button>
+            <button data-scenario="crash" disabled>Planner failure <small>Ends planner process</small></button>
+          </div>
+          <div class="recovery-controls"><button data-scenario="baseline" disabled>Restore baseline</button><button data-scenario="reset" disabled>Reset E-stop</button></div>
+          <button class="stop" data-scenario="estop" disabled><span aria-hidden="true">■</span> Emergency stop</button>
+          <p class="control-status" id="control-status" role="status">Controls enable when guest telemetry arrives.</p>
+        </div>
+      </aside>
+
+      <section class="panel pipeline" aria-labelledby="pipeline-title">
+        <div class="panel-heading"><div><h2 id="pipeline-title">Temporal pipeline</h2><p>Latest observation · guest monotonic clock</p></div></div>
+        <div class="stages">
+          <div><h3>Sensor capture</h3><strong id="sensor-time">—</strong><p id="sensor-age">Age / budget —</p><small id="sensor-seq">Frame —</small></div>
+          <div><h3>Planner proposal</h3><strong id="planner-time">—</strong><p id="planner-age">Compute / budget —</p><small id="proposal">Proposed —</small></div>
+          <div><h3>Safety decision</h3><strong id="decision-time">—</strong><p id="decision-age">Compute / budget —</p><small id="verdict">Decision —</small></div>
+          <div><h3>Virtual actuator</h3><strong id="actuator-time">—</strong><p id="actuator-age">Plan age / budget —</p><small id="target">Target —</small></div>
+        </div>
+        <div class="pipeline-foot mono"><span id="ipc">IPC wait —</span><span id="jitter">Release jitter —</span><span id="gaps">Receive gaps —</span></div>
+      </section>
+
+      <section class="panel timeline" aria-labelledby="timeline-title">
+        <div class="panel-heading"><div><h2 id="timeline-title">Decision timeline</h2><p>State changes and evidence</p></div></div>
+        <ol id="events" class="events"><li class="empty">Events appear when the guest sends its first decision.</li></ol>
+      </section>
+    </div>
+    <footer><span>Virtual workcell research demonstrator</span><span id="provenance">Timing observations appear with the guest connection.</span></footer>
+  </main>
+</body>
+</html>
